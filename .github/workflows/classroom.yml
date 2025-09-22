@@ -1,0 +1,80 @@
+name: Autograding Tests
+'on':
+- push
+- repository_dispatch
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Tiny Parse Test
+      id: tiny-parse-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Tiny Parse Test
+        setup-command: ''
+        command: bash ./tests/tiny_parse.test
+        timeout: 1
+        max-score: 1
+    - name: Tiny Search Test
+      id: tiny-search-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Tiny Search Test
+        setup-command: ''
+        command: bash ./tests/tiny_search.test
+        timeout: 1
+        max-score: 1
+    - name: Small Parse Test
+      id: small-parse-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Small Parse Test
+        setup-command: ''
+        command: bash ./tests/small_parse.test
+        timeout: 2
+        max-score: 2
+    - name: Small Search Test
+      id: small-search-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Small Search Test
+        setup-command: ''
+        command: bash ./tests/small_search.test
+        timeout: 2
+        max-score: 2
+    - name: Big Parse Test
+      id: big-parse-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Big Parse Test
+        setup-command: ''
+        command: bash ./tests/big_parse.test
+        timeout: 5
+        max-score: 5
+    - name: Big Search Test
+      id: big-search-test
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Big Search Test
+        setup-command: ''
+        command: bash ./tests/big_search.test
+        timeout: 5
+        max-score: 5
+    - name: Autograding Reporter
+      uses: classroom-resources/autograding-grading-reporter@v1
+      env:
+        TINY-PARSE-TEST_RESULTS: "${{steps.tiny-parse-test.outputs.result}}"
+        TINY-SEARCH-TEST_RESULTS: "${{steps.tiny-search-test.outputs.result}}"
+        SMALL-PARSE-TEST_RESULTS: "${{steps.small-parse-test.outputs.result}}"
+        SMALL-SEARCH-TEST_RESULTS: "${{steps.small-search-test.outputs.result}}"
+        BIG-PARSE-TEST_RESULTS: "${{steps.big-parse-test.outputs.result}}"
+        BIG-SEARCH-TEST_RESULTS: "${{steps.big-search-test.outputs.result}}"
+      with:
+        runners: tiny-parse-test,tiny-search-test,small-parse-test,small-search-test,big-parse-test,big-search-test

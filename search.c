@@ -11,7 +11,15 @@
 #include "parser.h"
 
 int main(int argc, char **argv) {
-    printf("Hello World!\n");
+    char *line = NULL;
+    size_t line_len = 0;
+    ssize_t read;
+    while((read = getline(&line, &line_len, stdin)) != -1) {
+        // End if "q" is entered.
+        if(strcmp(line, "q") == 0) return 0;
 
-    return parser("hscards-tiny.csv");
+
+    }
+    free(line);
+    return 0;
 }

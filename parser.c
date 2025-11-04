@@ -64,7 +64,7 @@ INDEX_T **indices = NULL;
  *	file into an array of CARD_T* (CARD_T**). The return
  *	value of parser is an array of CARD_T* if file is valid
  */
-int parser(char *filename) {
+int main(int argc, char **argv) {
 	//		 1. Open the file
 	//       2. Read lines from the file...
 	//          a. for each line, `parse_card()`
@@ -75,8 +75,12 @@ int parser(char *filename) {
 	//			b. Write index.bin
 	//       5. Clean up!
 
+	// Needs 1 input.
+	// TODO: Add perror()?
+	if(argc != 2) return -1;
+
 	// 1. Open the file
-	FILE *fp = fopen(filename, "r");
+	FILE *fp = fopen(argv[1], "r");
 	if(fp == NULL) {
 		perror("File failed to open");
 		return 5;
@@ -126,13 +130,12 @@ int parser(char *filename) {
 	
 	// Write each part of the binary for each card
 	off_t offset = 0;
-	indices = realloc(indices, sizeof(INDEX_T*) * total_cards);
+	indices = malloc(sizeof(INDEX_T*) * total_cards);
 	for(int i = 0; i < total_cards; i++) {
 		size_t name_len = strlen(cards[i]->name);
 
 		// We will also initialize all of the
 		// indices here.
-		indices[i] = calloc(1, sizeof(INDEX_T*));
 		INDEX_T *index = calloc(1, sizeof(INDEX_T));
 		index->name = strdup(cards[i]->name);
 		index->offset = offset;

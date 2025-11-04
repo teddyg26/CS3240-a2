@@ -1,3 +1,6 @@
+#ifndef CARD_H
+#define CARD_H
+
 #include <sys/types.h>
 
 typedef enum {
@@ -7,12 +10,7 @@ typedef enum {
 	WEAPON,
 } Type;
 
-const char *type_str[] = {
-	"Hero",
-	"Minion",
-	"Spell",
-	"Weapon",
-};
+extern const char *type_str[];
 
 typedef enum {
 	DEATHKNIGHT,
@@ -29,20 +27,7 @@ typedef enum {
 	WARRIOR,
 } Class;
 
-const char *class_str[] = {
-	"Deathknight",
-	"Demonhunter",
-	"Druid",
-	"Hunter",
-	"Mage",
-	"Neutral",
-	"Paladin",
-	"Priest",
-	"Rogue",
-	"Shaman",
-	"Warlock",
-	"Warrior",
-};
+extern const char *class_str[];
 
 typedef enum {
 	FREE,
@@ -52,13 +37,7 @@ typedef enum {
 	LEGENDARY,
 } Rarity;
 
-const char *rarity_str[] = {
-	"Free",
-	"Common",
-	"Epic",
-	"Rare",
-	"Legendary",
-};
+extern const char *rarity_str[];
 
 typedef struct {
 	unsigned id;
@@ -77,3 +56,4 @@ typedef struct {
 	off_t offset;
 } INDEX_T;
 
+#endif

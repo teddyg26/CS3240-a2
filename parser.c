@@ -90,10 +90,7 @@ int main(int argc, char **argv) {
 	char *lp = NULL; // (lineptr) getline() will malloc this
 	size_t ls = 0; // (linesize) getline() will change this
 	getline(&lp, &ls, fp); // First line will be a definition of the entries
-	//int ncharread = 0;
 	while(getline(&lp, &ls, fp) != -1) {
-		// TODO: Prune this if unneeded
-		//ncharread = ls / sizeof(char);
 		// 2a. for each line, 'parse_card()'
 		CARD_T *card = parse_card(lp);
 		if(card != NULL) {
@@ -170,10 +167,8 @@ int main(int argc, char **argv) {
 	
 
 	// 3b. Write index.bin (we want this sorted)
-	// TODO: Sort the array for index.bin?
 	qsort(indices, total_cards, sizeof(INDEX_T*), sortcompar);
 	
-
 	for(int i = 0; i < total_cards; i++) {
 		size_t name_len = strlen(indices[i]->name);
 
@@ -577,29 +572,4 @@ char *rstrsep(char **stringp, const char *delim) {
 // SIDE NOTE: God I hate LLMs. Ask it to do one simple thing
 // and it can't even do that. Probably would have saved time
 // implementing this myself.
-
-/*
- * Because getting the card class centered is such
- * a chore, you can have this function for free :)
- */
-void print_card(CARD_T *card) {
-	printf("%-29s %2d\n", card->name, card->cost);
-	unsigned length = 15 - strlen(class_str[card->class]);
-	unsigned remainder = length % 2;
-	unsigned margins = length / 2;
-	unsigned left = 0;
-	unsigned right = 0;
-	if (remainder) {
-		left = margins + 2;
-		right = margins - 1;
-	} else {
-		left = margins + 1;
-		right = margins - 1;
-	}
-	printf("%-6s %*s%s%*s %9s\n", type_str[card->type], left, "", class_str[card->class], right, "", rarity_str[card->rarity]);
-	printf("--------------------------------\n");
-	printf("%s\n", card->text);
-	printf("--------------------------------\n");
-	printf("%-16d%16d\n\n", card->attack, card->health);
-}
 

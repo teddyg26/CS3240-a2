@@ -1,3 +1,5 @@
+#include <sys/types.h>
+
 typedef enum {
 	HERO,
 	MINION,

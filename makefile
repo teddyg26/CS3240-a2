@@ -1,12 +1,13 @@
 CC = gcc
-reqs = parser.c card.h my_strsep.c my_strsep.h
+reqs = parser.c card.h my_strsep.c my_strsep.h search.c
 
 all: $(reqs)
 	$(CC) -g -std=gnu11 -Wall -Werror parser.c my_strsep.c -o parser
 	./parser hscards-small.csv
 
 comp: $(reqs)
-	$(CC) -g -std=gnu11 parser.c my_strsep.c -o parser
+	$(CC) -g -std=gnu11 parser.c my_strsep.c search.c -o parser
+	$(CC) -g -std=gnu11 parser.c my_strsep.c search.c -o search
 
 # vgdb: $(reqs)
 # 	gdb ./parser
@@ -21,4 +22,4 @@ memcheck: $(reqs)
 
 .PHONY: clean
 clean:
-	rm -f *.o parser
+	rm -f *.o parser search cards.bin index.bin

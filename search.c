@@ -8,9 +8,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include "parser.h"
 
 int main(int argc, char **argv) {
     printf("Hello World!\n");
 
-    return 0;
+    return parser("hscards-tiny.csv");
 }

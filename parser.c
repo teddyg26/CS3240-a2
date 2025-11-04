@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <stddef.h>
 #include <string.h>
+#include <sys/types.h>
 #include <assert.h>
 #include "card.h"
 #include "my_strsep.h"
@@ -76,7 +77,7 @@ int parser(char *filename) {
 	FILE *fp = fopen(filename, "r");
 	if(fp == NULL) {
 		perror("File failed to open");
-		exit(EXIT_FAILURE);
+		return 5;
 	}
 
 	// 2. Read lines from the file...
@@ -112,6 +113,33 @@ int parser(char *filename) {
 	// that means that we are creating a hashmap of sorts.
 
 	// 3a. Write cards.bin (we want this unsorted)
+	FILE *cards_bin = fopen("cards.bin", "w");
+	
+	for(int i = 0; i < total_cards; i++) {
+		// NOTE: This is a little ugly since
+		// all of the enums are 4 bytes.
+		// Oh well!
+
+		size_t text_len = strlen(cards[i]->text);
+		// 4 bytes for id
+		fwrite(&cards[i]->id, 4, 1, cards_bin);
+		// 4 bytes for cost
+		fwrite(&cards[i]->cost, 4, 1, cards_bin);
+		// 4 bytes for type
+		fwrite(&cards[i]->type, 4, 1, cards_bin);
+		// 4 bytes for class
+		fwrite(&cards[i]->class, 4, 1, cards_bin);
+		// 4 bytes for rarity
+		fwrite(&cards[i]->rarity, 4, 1, cards_bin);
+		// 4 bytes for text_len
+		fwrite(&text_len, 4, 1, cards_bin);
+		// ? bytes for text (see above)
+		fwrite(cards[i]->text, text_len, 1, cards_bin);
+		// 4 bytes for attack
+		fwrite(&cards[i]->attack, 4, 1, cards_bin);
+		// 4 bytes for health
+		fwrite(&cards[i]->health, 4, 1, cards_bin);
+	}
 
 	// 3b. Write index.bin (we want this sorted)
 	// Sort the array for index.bin
@@ -401,11 +429,12 @@ CARD_T *parse_card(char *line) {
 		// free the old card to avoid leaking its memory
         free_card(cards[dupe_res]);
 		
-		// TODO: Don't replace the old card. Instead,
-		// collapse the array down and append the new
-		// card to the end of cards. This is the expected
-		// behavior of parse_card.
-		cards[dupe_res] = to_add;
+		memmove(
+			&cards[dupe_res],
+			&cards[dupe_res + 1],
+			(total_cards - dupe_res - 1) * sizeof(CARD_T*)
+		);
+		cards[total_cards - 1] = to_add;
 	}
 	return NULL;
 }

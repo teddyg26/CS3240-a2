@@ -41,6 +41,7 @@
 int dupe_check(unsigned, char*);
 char *fix_text(char*);
 void free_card(CARD_T*);
+void free_index(INDEX_T *index);
 CARD_T *parse_card(char*);
 void print_card(CARD_T*);
 int sortcompar(const void *a, const void *b);
@@ -56,6 +57,7 @@ char *my_strsep(char**, const char*);
 // TODO: Initialize **WITH** sentinel value
 CARD_T **cards = NULL;
 size_t total_cards = 0;
+INDEX_T **indices = NULL;
 
 /*
  *	Take a .csv file name as a string and parse the
@@ -67,10 +69,10 @@ int parser(char *filename) {
 	//       2. Read lines from the file...
 	//          a. for each line, `parse_card()`
     //          b. add the card to the array
-	//       3. Write 2 bin files
+	//       3. Free the cards
+	//       4. Write 2 bin files
 	//			a. Write cards.bin
 	//			b. Write index.bin
-	//       4. Free the cards
 	//       5. Clean up!
 
 	// 1. Open the file
@@ -105,51 +107,93 @@ int parser(char *filename) {
 		}
 	}
 
-	// 3. Write the 2 bin files
+	// 3. Close the file
+	free(lp);
+	if(fclose(fp) != 0) return 5; // File failed to close
+
+	// 4. Write the 2 bin files
 	// Note: The 2 files will be the cards and their
 	// respective indices. index.bin will be read
 	// to find a card in cards.bin. index.bin will be
 	// sorted while cards.bin will not. In effect,
 	// that means that we are creating a hashmap of sorts.
 
-	// 3a. Write cards.bin (we want this unsorted)
+	// 4a. Write cards.bin (we want this unsorted)
 	FILE *cards_bin = fopen("cards.bin", "w");
+	FILE *index_bin = fopen("index.bin", "w");
+	// TODO: Add perror()?
+	if(cards_bin == NULL) return 5;
 	
+	// Write each part of the binary for each card
+	off_t offset = 0;
+	indices = realloc(indices, sizeof(INDEX_T*) * total_cards);
 	for(int i = 0; i < total_cards; i++) {
+		size_t name_len = strlen(cards[i]->name);
+
+		// We will also initialize all of the
+		// indices here.
+		indices[i] = calloc(1, sizeof(INDEX_T*));
+		INDEX_T *index = calloc(1, sizeof(INDEX_T));
+		index->name = strdup(cards[i]->name);
+		index->offset = offset;
+		indices[i] = index;
+
 		// NOTE: This is a little ugly since
 		// all of the enums are 4 bytes.
 		// Oh well!
 
 		size_t text_len = strlen(cards[i]->text);
+
 		// 4 bytes for id
-		fwrite(&cards[i]->id, 4, 1, cards_bin);
+		offset += fwrite(&cards[i]->id, 4, 1, cards_bin);
 		// 4 bytes for cost
-		fwrite(&cards[i]->cost, 4, 1, cards_bin);
+		offset += fwrite(&cards[i]->cost, 4, 1, cards_bin);
 		// 4 bytes for type
-		fwrite(&cards[i]->type, 4, 1, cards_bin);
+		offset += fwrite(&cards[i]->type, 4, 1, cards_bin);
 		// 4 bytes for class
-		fwrite(&cards[i]->class, 4, 1, cards_bin);
+		offset += fwrite(&cards[i]->class, 4, 1, cards_bin);
 		// 4 bytes for rarity
-		fwrite(&cards[i]->rarity, 4, 1, cards_bin);
+		offset += fwrite(&cards[i]->rarity, 4, 1, cards_bin);
 		// 4 bytes for text_len
-		fwrite(&text_len, 4, 1, cards_bin);
-		// ? bytes for text (see above)
-		fwrite(cards[i]->text, text_len, 1, cards_bin);
+		offset += fwrite(&text_len, 4, 1, cards_bin);
+		// text_len bytes for text
+		offset += fwrite(cards[i]->text, text_len, 1, cards_bin);
 		// 4 bytes for attack
-		fwrite(&cards[i]->attack, 4, 1, cards_bin);
+		offset += fwrite(&cards[i]->attack, 4, 1, cards_bin);
 		// 4 bytes for health
-		fwrite(&cards[i]->health, 4, 1, cards_bin);
+		offset += fwrite(&cards[i]->health, 4, 1, cards_bin);
 	}
 
+	
+
 	// 3b. Write index.bin (we want this sorted)
-	// Sort the array for index.bin
-	qsort(cards, total_cards, sizeof(CARD_T*), sortcompar);
+	// TODO: Sort the array for index.bin?
+	qsort(indices, total_cards, sizeof(INDEX_T*), sortcompar);
+	
 
-	// 4. Close the file
-	free(lp);
-	if(fclose(fp) != 0) return 5; // File failed to close
+	for(int i = 0; i < total_cards; i++) {
+		size_t name_len = strlen(indices[i]->name);
 
-	// Return the cards
+		// 4 bytes for name_len
+		fwrite(&name_len, 4, 1, index_bin);
+		// name_len bytes for name
+		fwrite(indices[i]->name, name_len, 1, index_bin);
+		// 8 bytes for the offset of card in cards.bin
+		fwrite(&indices[i]->offset, 8, 1, index_bin);
+	}
+
+	// TODO: Add perror()?
+	if(fclose(cards_bin) != 0) return 5;
+	// TODO: Add perror()?
+	if(fclose(index_bin) != 0) return 5;
+
+	// Clean up!
+	for(int i = 0; i < total_cards; i++) {
+		free_card(cards[i]);
+		free_index(indices[i]);
+	}
+	free(cards);
+	free(indices);
 	return 0;
 }
 
@@ -289,6 +333,11 @@ void free_card(CARD_T *card) {
 	free(card->name);
 	free(card->text);
 	free(card);
+}
+
+void free_index(INDEX_T *index) {
+	free(index->name);
+	free(index);
 }
 
 /*
@@ -482,8 +531,8 @@ void enum_factory(char *str, CARD_T *to_add, int enum_type) {
 
 // Receives two CARD_T* and compares their names for qsort
 int sortcompar(const void *a, const void *b) {	
-	CARD_T * const *pa = a;
-	CARD_T * const *pb = b;
+	INDEX_T * const *pa = a;
+	INDEX_T * const *pb = b;
 	return strcmp((*pa)->name, (*pb)->name);
 }
 

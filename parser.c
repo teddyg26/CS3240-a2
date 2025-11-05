@@ -239,8 +239,7 @@ int dupe_check(unsigned id, char *name) {
 	return index;
 }
 
-// Note: Is this good verbiage??
-
+// TODO: Move this to its own file
 // Cut a needle from a haystack into a key using a jig.
 // Searches for needle in haystack, then sets the found
 // needle (key) to the jig and manages memory accordingly
@@ -322,6 +321,7 @@ char *fix_text(char *text) {
 	return text;
 }
 
+// TODO: Move these to card.c
 /*
  * This short function simply frees both fields
  * and then the card itself
@@ -542,6 +542,7 @@ int dupecompar(const void *a, const void *b) {
 	return result;
 }
 
+// TODO: Move this to its own file
 // Reverse strsep so we can easily parse back to front.
 // Functions like strsep, but in reverse.
 char *rstrsep(char **stringp, const char *delim) {

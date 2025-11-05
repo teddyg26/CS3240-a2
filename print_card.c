@@ -1,3 +1,6 @@
+// TODO: Move print_card into card.
+// No reason to have them separate.
+
 // print_card.c
 #include <stdio.h>
 #include <string.h>

@@ -1,6 +1,6 @@
 CC = gcc
 CFLAGS = -g -std=gnu11
-OBJ = my_strsep.o card.o print_card.o
+OBJ = my_strsep.o card.o
 # TODO: Automatically handle dependencies?
 
 all: parser search

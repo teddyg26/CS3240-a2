@@ -3,6 +3,10 @@
 
 #include <sys/types.h>
 
+#define BOLD   "\e[1m"
+#define ITALIC "\e[3m"
+#define END    "\e[0m"
+
 typedef enum {
 	HERO,
 	MINION,
@@ -55,5 +59,9 @@ typedef struct {
 	char *name;
 	off_t offset;
 } INDEX_T;
+
+void free_card(CARD_T *card);
+void free_index(INDEX_T *index);
+void print_card(CARD_T *card);
 
 #endif

@@ -3,9 +3,9 @@
 #include <stdbool.h>
 #include <string.h>
 #include <unistd.h>
-#include "print_card.h"
+#include "card.h"
 
-// int sortcompar(void *a, void *b);
+int searchcompar(const void *a, const void *b);
 
 // TODO: Take in input, either as terminal input
 // or redirected input, and search for the input
@@ -17,7 +17,7 @@ int main(int argc, char **argv) {
     if(argc > 1) return -1;
 
     // TODO: Add perror()?
-    FILE *index_bin = fopen("index.bin", "r");
+    FILE *index_bin = fopen("index.bin", "rb");
     if(index_bin == NULL) return 5;
     
     /*
@@ -31,18 +31,21 @@ int main(int argc, char **argv) {
     INDEX_T **indices = NULL;
     size_t indices_len = 0;
     INDEX_T *indexbuf = malloc(sizeof(INDEX_T));
-    // size_t bytes_read = 1;
-    size_t name_len;
-    char name[51];
+    size_t name_len = 0;
+    char namebuf[51] = {0}; // Ensure this is null terminated
     while((fread(&name_len, 4, 1, index_bin)) != 0) {
+        // Note: Error checking could be added here
+        // to catch bad allocations.
+
         // Grow indices by 1
-        indices = realloc(indices, sizeof(INDEX_T*) * indices_len + 1);
+        indices = realloc(indices, sizeof(INDEX_T*) * (indices_len + 1));
 
         // Create new index from read data
         indices[indices_len] = malloc(sizeof(INDEX_T));
-        fread(name, name_len, 1, index_bin);
-        indices[indices_len]->name = strdup(name);        
-        indices[indices_len]->name[name_len] = '\0';
+
+        fread(namebuf, name_len, 1, index_bin);
+        namebuf[name_len] = '\0';
+        indices[indices_len]->name = strdup(namebuf);
         fread(&(indices[indices_len]->offset), 8, 1, index_bin);
 
         indices_len++;
@@ -53,12 +56,13 @@ int main(int argc, char **argv) {
     //     printf("index: [%s], [%jd]\n", indices[i]->name, (__intmax_t)indices[i]->offset);
     // }
 
-    FILE *cards_bin = fopen("cards.bin", "r");
+    FILE *cards_bin = fopen("cards.bin", "rb");
     if(cards_bin == NULL) return 5;
 
     char *input = NULL;
     size_t input_len = 0;
     ssize_t input_read;
+    CARD_T *card = calloc(1, sizeof(CARD_T));
     do {
         // Check if using terminal input
         int terminal = isatty(0);
@@ -81,15 +85,26 @@ int main(int argc, char **argv) {
         // End if "q" is entered.
         if(strcmp(input, "q") == 0) break;
 
-        // TODO: Find the offset of a given card name
-        // in index.bin, then print that card from card.bin
-        
+        // TODO: Use indices to search for and print from card.bin
+        // bsearch is going to return a pointer to INDEX_T* (INDEX_T**),
+        // so we need to dereference.
+        INDEX_T **result = bsearch(input, indices, indices_len, sizeof(INDEX_T*), searchcompar);
+        if(result == NULL) {
+            printf("./search: '%s' not found!\n", input);
+            continue;
+        }
+        INDEX_T *found = *result;
 
-        CARD_T card;
-        // print_card(&card);
+        card->name = strdup(found->name);
+
+        // Now that we have found the card we want, copy its fields
+        // from cards.bin.
+
+        print_card(card);
     } while(true);
 
     // Free our used memory
+    free_card(card);
     for(int i = 0; i < indices_len; i++) {
         free_index(indices[i]);
     }
@@ -102,4 +117,12 @@ int main(int argc, char **argv) {
     if(fclose(cards_bin) != 0) return 5;
 
     return EXIT_SUCCESS;
+}
+
+int searchcompar(const void *a, const void *b) {
+    const char *key = a;
+    // Note: bsearch will pass b in as type INDEX_T** so
+    // it needs to be dereferenced.
+    INDEX_T * const *element = b;
+    return strcmp(key, (*element)->name);
 }

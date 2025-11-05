@@ -40,10 +40,7 @@
  */
 int dupe_check(unsigned, char*);
 char *fix_text(char*);
-void free_card(CARD_T*);
-void free_index(INDEX_T *index);
 CARD_T *parse_card(char*);
-void print_card(CARD_T*);
 int sortcompar(const void *a, const void *b);
 int dupecompar(const void *a, const void *b);
 char *rstrsep(char **stringp, const char *delim);
@@ -319,23 +316,6 @@ char *fix_text(char *text) {
 		keycutter(&text, needle_order[i], jig_order[i]);
 	}
 	return text;
-}
-
-// TODO: Move these to card.c
-/*
- * This short function simply frees both fields
- * and then the card itself
- */
-void free_card(CARD_T *card) {
-	// Name and Text are both alloc'd and need to be freed
-	free(card->name);
-	free(card->text);
-	free(card);
-}
-
-void free_index(INDEX_T *index) {
-	free(index->name);
-	free(index);
 }
 
 /*

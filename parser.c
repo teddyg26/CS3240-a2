@@ -123,6 +123,7 @@ int main(int argc, char **argv) {
 	if(cards_bin == NULL) return 5;
 	
 	// Write each part of the binary for each card
+	fwrite(&total_cards, 8, 1, index_bin);
 	off_t offset = 0;
 	indices = malloc(sizeof(INDEX_T*) * total_cards);
 	for(int i = 0; i < total_cards; i++) {

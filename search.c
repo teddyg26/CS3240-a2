@@ -27,31 +27,30 @@ int main(int argc, char **argv) {
      *  Finally, print that CARD_T.  
      */
 
-    // Generate our indices for finding cards in cards.bin
-    INDEX_T **indices = NULL;
-    size_t indices_len = 0;
-    size_t name_len = 0;
+    // Reconstruct our indices for finding cards in cards.bin
+    size_t total_cards = 0;
+    fread(&total_cards, 8, 1, index_bin);
+    INDEX_T **indices = malloc(sizeof(INDEX_T*) * total_cards);
     char namebuf[51] = {0}; // Ensure this is null terminated
-    while((fread(&name_len, 4, 1, index_bin)) != 0) {
-        // Note: Error checking could be added here
-        // to catch bad allocations.
-
-        // Grow indices by 1
-        indices = realloc(indices, sizeof(INDEX_T*) * (indices_len + 1));
+    for(int i = 0; i < total_cards; i++) {
+        // Note: Could add allocation error checks
 
         // Create new index from read data
-        indices[indices_len] = malloc(sizeof(INDEX_T));
+        indices[i] = malloc(sizeof(INDEX_T));
 
+        // Read index name
+        size_t name_len = 0;
+        fread(&name_len, 4, 1, index_bin);
         fread(namebuf, name_len, 1, index_bin);
         namebuf[name_len] = '\0';
-        indices[indices_len]->name = strdup(namebuf);
-        fread(&(indices[indices_len]->offset), 8, 1, index_bin);
+        indices[i]->name = strdup(namebuf);
 
-        indices_len++;
+        // Read index offset
+        fread(&(indices[i]->offset), 8, 1, index_bin);
     }
 
     // TODO: Remove (For debugging)
-    // for(int i = 0; i < indices_len; i++) {
+    // for(int i = 0; i < total_cards; i++) {
     //     printf("index: [%s], [%jd]\n", indices[i]->name, (__intmax_t)indices[i]->offset);
     // }
 
@@ -86,7 +85,7 @@ int main(int argc, char **argv) {
         // TODO: Use indices to search for and print from card.bin
         // bsearch is going to return a pointer to INDEX_T* (INDEX_T**),
         // so we need to dereference.
-        INDEX_T **result = bsearch(input, indices, indices_len, sizeof(INDEX_T*), searchcompar);
+        INDEX_T **result = bsearch(input, indices, total_cards, sizeof(INDEX_T*), searchcompar);
         if(result == NULL) {
             printf("./search: '%s' not found!\n", input);
             continue;
@@ -124,7 +123,7 @@ int main(int argc, char **argv) {
     } while(true);
 
     // Free our used memory
-    for(int i = 0; i < indices_len; i++) {
+    for(int i = 0; i < total_cards; i++) {
         free_index(indices[i]);
     }
     free(indices);

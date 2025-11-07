@@ -117,8 +117,8 @@ int main(int argc, char **argv) {
 	// that means that we are creating a hashmap of sorts.
 
 	// 4a. Write cards.bin (we want this unsorted)
-	FILE *cards_bin = fopen("cards.bin", "w");
-	FILE *index_bin = fopen("index.bin", "w");
+	FILE *cards_bin = fopen("cards.bin", "wb");
+	FILE *index_bin = fopen("index.bin", "wb");
 	// TODO: Add perror()?
 	if(cards_bin == NULL) return 5;
 	
@@ -142,23 +142,25 @@ int main(int argc, char **argv) {
 		size_t text_len = strlen(cards[i]->text);
 
 		// 4 bytes for id
-		offset += fwrite(&cards[i]->id, 4, 1, cards_bin);
+		fwrite(&cards[i]->id, 4, 1, cards_bin);
 		// 4 bytes for cost
-		offset += fwrite(&cards[i]->cost, 4, 1, cards_bin);
+		fwrite(&cards[i]->cost, 4, 1, cards_bin);
 		// 4 bytes for type
-		offset += fwrite(&cards[i]->type, 4, 1, cards_bin);
+		fwrite(&cards[i]->type, 4, 1, cards_bin);
 		// 4 bytes for class
-		offset += fwrite(&cards[i]->class, 4, 1, cards_bin);
+		fwrite(&cards[i]->class, 4, 1, cards_bin);
 		// 4 bytes for rarity
-		offset += fwrite(&cards[i]->rarity, 4, 1, cards_bin);
+		fwrite(&cards[i]->rarity, 4, 1, cards_bin);
 		// 4 bytes for text_len
-		offset += fwrite(&text_len, 4, 1, cards_bin);
+		fwrite(&text_len, 4, 1, cards_bin);
 		// text_len bytes for text
-		offset += fwrite(cards[i]->text, text_len, 1, cards_bin);
+		fwrite(cards[i]->text, text_len, 1, cards_bin);
 		// 4 bytes for attack
-		offset += fwrite(&cards[i]->attack, 4, 1, cards_bin);
+		fwrite(&cards[i]->attack, 4, 1, cards_bin);
 		// 4 bytes for health
-		offset += fwrite(&cards[i]->health, 4, 1, cards_bin);
+		fwrite(&cards[i]->health, 4, 1, cards_bin);
+
+		offset += 32 + text_len; // 32 known bytes for fixed data + text_len bytes
 	}
 
 	
@@ -442,6 +444,7 @@ CARD_T *parse_card(char *line) {
 		to_add->text = strdup(lbuf + 1); // The start of lbuf will always be "\"...", so skip the starting "
 		to_add->text = fix_text(to_add->text);
 	}
+
 	if(dupe_res == NO_DUPE) {
 		// New card found!
 		return to_add;

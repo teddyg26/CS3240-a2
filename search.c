@@ -30,7 +30,6 @@ int main(int argc, char **argv) {
     // Generate our indices for finding cards in cards.bin
     INDEX_T **indices = NULL;
     size_t indices_len = 0;
-    INDEX_T *indexbuf = malloc(sizeof(INDEX_T));
     size_t name_len = 0;
     char namebuf[51] = {0}; // Ensure this is null terminated
     while((fread(&name_len, 4, 1, index_bin)) != 0) {
@@ -62,7 +61,6 @@ int main(int argc, char **argv) {
     char *input = NULL;
     size_t input_len = 0;
     ssize_t input_read;
-    CARD_T *card = calloc(1, sizeof(CARD_T));
     do {
         // Check if using terminal input
         int terminal = isatty(0);
@@ -95,16 +93,37 @@ int main(int argc, char **argv) {
         }
         INDEX_T *found = *result;
 
+        CARD_T *card = calloc(1, sizeof(CARD_T));
         card->name = strdup(found->name);
 
         // Now that we have found the card we want, copy its fields
         // from cards.bin.
+        // TODO: Check if this is the correct return value
+        if(fseeko(cards_bin, found->offset, SEEK_SET) == -1) return 5;
+        
+        fread(&(card->id), 4, 1, cards_bin);
+        fread(&(card->cost), 4, 1, cards_bin);
+        fread(&(card->type), 4, 1, cards_bin);
+        fread(&(card->class), 4, 1, cards_bin);
+        fread(&(card->rarity), 4, 1, cards_bin);
+
+        // Read text
+        // This is big enough, and resets each search.
+        char textbuf[200] = {0};
+        size_t text_len = 0;
+        fread(&text_len, 4, 1, cards_bin);
+        fread(textbuf, text_len, 1, cards_bin);
+        textbuf[text_len] = '\0';
+        card->text = strdup(textbuf);
+
+        fread(&(card->attack), 4, 1, cards_bin);
+        fread(&(card->health), 4, 1, cards_bin);
 
         print_card(card);
+        free_card(card); // We'll make a new one next search.
     } while(true);
 
     // Free our used memory
-    free_card(card);
     for(int i = 0; i < indices_len; i++) {
         free_index(indices[i]);
     }

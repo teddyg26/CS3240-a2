@@ -49,11 +49,6 @@ int main(int argc, char **argv) {
         fread(&(indices[i]->offset), 8, 1, index_bin);
     }
 
-    // TODO: Remove (For debugging)
-    // for(int i = 0; i < total_cards; i++) {
-    //     printf("index: [%s], [%jd]\n", indices[i]->name, (__intmax_t)indices[i]->offset);
-    // }
-
     FILE *cards_bin = fopen("cards.bin", "rb");
     if(cards_bin == NULL) return 5;
 
